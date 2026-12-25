@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Places I'd send you to eat</title>
+<meta name="claude:search" content="A landing page with a horizontal carousel of restaurant Instagram profiles, one centred at a time. The full-page gradient background uses the colour set for the centred profile. A personal, curated food guide.">
+<meta name="description" content="A short, personal list of restaurants, shown through their Instagram profiles.">
+<meta name="theme-color" content="#2c5d86">
+<link rel="icon" href="images/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="images/icon-180.png">
+<!-- Shared links: og:image must be a full https:// address. Change it if the site moves -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="Places I'd send you to eat">
+<meta property="og:description" content="A short, personal list of restaurants, shown through their Instagram profiles.">
+<meta property="og:image" content="https://orogersilva.github.io/resins/images/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A plate with a fork and a knife on a blue background">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+/* Registered as colours so the browser can fade between two gradients */
+@property --c1{syntax:"<color>";inherits:true;initial-value:#2c5d86}
+@property --c2{syntax:"<color>";inherits:true;initial-value:#1d4a5c}
+@property --ink{syntax:"<color>";inherits:true;initial-value:#fff}
+@font-face{font-family:Caprasimo;src:url(fonts/caprasimo.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Figtree;src:url(fonts/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
+*{box-sizing:border-box;min-width:0}
+:root{color-scheme:light;--card:min(100vw - 32px,380px);transition:--c1 .9s ease,--c2 .9s ease,--ink .4s ease;background:var(--c2)}
+body{margin:0;min-height:100vh;min-height:100dvh;color:var(--ink);font:17px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;
+ background:linear-gradient(155deg in oklab,var(--c1) 10%,var(--c2) 90%) fixed;display:flex;flex-direction:column}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){*,:root{transition:none!important;scroll-behavior:auto!important}}
+
+header{width:100%;max-width:1240px;margin:auto auto 0;padding:24px 24px 0;display:grid;grid-template-columns:1fr auto;gap:8px 32px;align-items:end}
+h1{margin:0;font:400 clamp(34px,5.4vw,60px)/1.05 Caprasimo,Georgia,serif;text-wrap:balance}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+nav{display:flex;gap:10px}
+nav button{width:52px;height:52px;border-radius:50%;border:2px solid var(--ink);background:none;color:var(--ink);display:grid;place-items:center}
+nav button:disabled{opacity:.35;cursor:default}
+nav svg{width:22px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:600px){header{grid-template-columns:1fr;padding:18px 16px 0}nav{display:none}}
+
+#track{list-style:none;margin:0 0 auto;padding:22px calc(50% - var(--card)/2) 18px;display:flex;gap:28px;align-items:flex-start;
+ overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+#track::-webkit-scrollbar{display:none}
+@media(max-width:600px){#track{gap:4px}}
+.item{flex:0 0 var(--card);scroll-snap-align:center;transform:scale(.86);opacity:.55;transition:transform .45s ease,opacity .45s ease}
+.item.on{transform:none;opacity:1}
+.card{background:#fff;color:#1b1b1b;border-radius:14px;overflow:hidden;min-height:400px}
+.user{display:block;padding:24px 18px 10px;font-size:20px;overflow-wrap:anywhere}
+.ask{padding:4px 18px 22px;font-size:15px}
+.ask p{margin:0 0 14px}
+.ask button{min-height:46px;padding:0 20px;border:0;border-radius:10px;background:#1b1b1b;color:#fff;font-weight:600}
+.instagram-media{margin:0!important;width:100%!important;min-width:0!important;max-width:none!important;border:0!important;box-shadow:none!important}
+.card a{display:block;padding:20px 18px;color:#1b1b1b}
+.open{display:block;padding:10px;text-align:center;color:var(--ink);font-size:15px}
+.item:not(.on) .open{visibility:hidden}
+footer{padding:0 16px 18px;text-align:center;font-size:14px}
+footer p{margin:0 0 8px}
+#msg:empty{display:none}
+footer a,footer button{display:inline-block;padding:8px 10px;border:0;background:none;color:inherit;text-decoration:underline;text-underline-offset:3px}
+footer [hidden]{display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>Places I'd send you to eat</h1>
+  <p id="live" class="sr" aria-live="polite"></p>
+  <nav aria-label="Browse places">
+    <button id="prev" aria-label="Previous place"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button id="next" aria-label="Next place"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  </nav>
+</header>
+<ul id="track" tabindex="0" aria-label="Restaurant profiles"></ul>
+<footer>
+  <p id="msg"></p>
+  <button id="off" type="button" hidden>Turn Instagram off</button>
+  <a href="privacy.html">Privacy</a>
+</footer>
+
+<script type="module">
+const $ = id => document.getElementById(id);
+const track = $('track'), root = document.documentElement;
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+let places = [], items = [], current = -1;
+
+/* ---------- Background from the colour in the list ---------- */
+const lin = v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
+function oklch(r, g, b) {
+  r = lin(r); g = lin(g); b = lin(b);
+  const l = Math.cbrt(.4122214708*r + .5363325363*g + .0514459929*b),
+        m = Math.cbrt(.2119034982*r + .6806995451*g + .1073969566*b),
+        s = Math.cbrt(.0883024619*r + .2817188376*g + .6299787005*b);
+  const L = .2104542553*l + .793617785*m - .0040720468*s,
+        A = 1.9779984951*l - 2.428592205*m + .4505937099*s,
+        B = .0259040371*l + .7827717662*m - .808675766*s;
+  return { L, C: Math.hypot(A, B), H: (Math.atan2(B, A) * 180 / Math.PI + 360) % 360 };
+}
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+const DEFAULT = '#2c5d86';   // used when a profile has no colour, or one that isn't like #1f6f8b
+function theme(color) {
+  const hex = /^#?([0-9a-f]{6})$/i.exec(String(color || '').trim())?.[1] || DEFAULT.slice(1);
+  const one = oklch(...[0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16)));
+  const two = { ...one, H: one.H + 30 };    // the gradient ends in a close shade
+  // Bright colours get dark text and deep colours get white text, so the text is always readable
+  const bright = one.L > .7, css = (L, C, H) => `oklch(${L.toFixed(3)} ${C.toFixed(3)} ${H.toFixed(1)})`;
+  return bright
+    ? { c1: css(clamp(one.L, .8, .88), Math.min(one.C, .16), one.H), c2: css(clamp(two.L, .72, .8), Math.min(two.C, .13), two.H), ink: css(.2, .03, one.H) }
+    : { c1: css(clamp(one.L, .4, .5), Math.min(one.C, .17), one.H), c2: css(clamp(two.L, .32, .44), Math.min(two.C, .13), two.H), ink: '#fff' };
+}
+function paint(t) { for (const k of ['c1', 'c2', 'ink']) root.style.setProperty('--' + k, t[k]); }
+
+/* ---------- Cards ---------- */
+const profileUrl = p => `https://www.instagram.com/${p.username}/`;
+let allowed = false;
+try { allowed = localStorage.getItem('instagram-ok') === 'yes'; } catch {}
+
+function askCard(p) {
+  const b = el('button', { textContent: 'Show Instagram profiles' });
+  b.onclick = () => { allowed = true; try { localStorage.setItem('instagram-ok', 'yes'); } catch {} $('off').hidden = false; loadNear(); };
+  return [el('b', { className: 'user', textContent: '@' + p.username }), el('div', { className: 'ask' },
+    el('p', { textContent: 'The latest photos load from Instagram, which may set cookies and see your visit.' }), b)];
+}
+// Forget the yes, then reload: that is the only sure way to unload Instagram's script and frames
+$('off').hidden = !allowed;
+$('off').onclick = () => { try { localStorage.removeItem('instagram-ok'); } catch {} location.reload(); };
+let script;
+function loadEmbed(i) {
+  const p = places[i], card = items[i]?.querySelector('.card');
+  if (!card || card.dataset.live) return;
+  card.dataset.live = 1;
+  const q = el('blockquote', { className: 'instagram-media' }, el('a', { href: profileUrl(p), textContent: `See @${p.username} on Instagram` }));
+  q.dataset.instgrmPermalink = profileUrl(p);
+  q.dataset.instgrmVersion = '14';
+  card.replaceChildren(q);                                  // the link stays if Instagram is blocked
+  if (window.instgrm) window.instgrm.Embeds.process();
+  else if (!script) document.head.append(script = el('script', { src: 'https://www.instagram.com/embed.js', async: true, onload: () => window.instgrm?.Embeds.process() }));
+}
+function loadNear() { if (allowed) [current, current + 1, current - 1].forEach(loadEmbed); }
+
+/* ---------- Carousel ---------- */
+function select(i) {
+  if (i === current || !places[i]) return;
+  current = i;
+  const p = places[i];
+  items.forEach((e, n) => e.classList.toggle('on', n === i));
+  $('live').textContent = `@${p.username}, ${i + 1} of ${places.length}`;
+  $('prev').disabled = i === 0; $('next').disabled = i === places.length - 1;
+  paint(theme(p.color)); loadNear();
+}
+function nearest() {
+  const mid = track.scrollLeft + track.clientWidth / 2;
+  let best = 0, d = Infinity;
+  items.forEach((e, i) => { const g = Math.abs(e.offsetLeft - track.offsetLeft + e.offsetWidth / 2 - mid); if (g < d) { d = g; best = i; } });
+  return best;
+}
+const go = i => { const e = items[clamp(i, 0, items.length - 1)]; if (e) track.scrollTo({ left: e.offsetLeft - track.offsetLeft + e.offsetWidth / 2 - track.clientWidth / 2, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); };
+let tick;
+track.addEventListener('scroll', () => { cancelAnimationFrame(tick); tick = requestAnimationFrame(() => select(nearest())); }, { passive: true });
+$('prev').onclick = () => go(current - 1);
+$('next').onclick = () => go(current + 1);
+addEventListener('keydown', e => {
+  const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+  if (d && !e.altKey && !e.ctrlKey && !e.metaKey) { e.preventDefault(); go(current + d); }
+});
+
+try {
+  const res = await fetch('data/profiles.json', { cache: 'no-cache' });
+  if (!res.ok) throw Error(res.status);
+  places = (await res.json()).filter(p => /^[\w.]{1,30}$/.test(p.username || ''));
+  items = places.map((p, i) => {
+    const card = el('div', { className: 'card' }, ...askCard(p));
+    const li = el('li', { className: 'item' }, card);
+    li.append(el('a', { className: 'open', href: profileUrl(p), target: '_blank', rel: 'noopener', textContent: 'Open on Instagram' }));
+    li.addEventListener('click', () => { if (i !== current) go(i); });
+    return li;
+  });
+  track.append(...items);
+  if (!places.length) $('msg').textContent = 'No places to show yet. Add one in the admin.';
+  select(0);
+} catch { $('msg').textContent = 'The list of places could not be loaded. Reload the page to try again.'; }
+</script>
+</body>
+</html>

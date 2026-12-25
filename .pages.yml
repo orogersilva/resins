@@ -1,0 +1,14 @@
+content:
+  - name: profiles
+    label: Instagram profiles
+    type: file
+    path: data/profiles.json
+    list: true
+    fields:
+      - name: username
+        label: Instagram username (without @)
+        type: string
+        required: true
+      - name: color
+        label: Background colour, like #1f6f8b (optional)
+        type: string
